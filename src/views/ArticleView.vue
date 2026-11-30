@@ -29,7 +29,16 @@ const article = computed(() => articles.find((item) => item.slug === route.param
     </div>
     <div class="article-body">
       <p v-for="paragraph in article.body" :key="paragraph">{{ paragraph }}</p>
-      <aside class="article-note">
+      <aside v-if="article.source" class="article-note">
+        <span class="note-mark">✳</span>
+        <p>
+          Fuente:
+          <a :href="article.source.url" target="_blank" rel="noopener noreferrer">
+            {{ article.source.title }}
+          </a>
+        </p>
+      </aside>
+      <aside v-else class="article-note">
         <span class="note-mark">✳</span>
         <p>Esta es una nota de demostración. Muy pronto vas a encontrar más ideas para tu negocio.</p>
       </aside>

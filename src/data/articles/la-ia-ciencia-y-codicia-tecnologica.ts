@@ -16,7 +16,7 @@ const article: NewsArticle = {
   author: 'Modelo: Copilot',
   visual: 'visual-orange',
   image:
-    'https://images.unsplash.com/photo-1556761175-b413da4baf72?auto=format&fit=crop&w=1000&q=80',
+    '/img/ia-codicia.jpg',
 }
 
 export default article

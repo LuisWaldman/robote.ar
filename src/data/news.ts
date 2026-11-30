@@ -4,6 +4,7 @@ import article2 from './articles/donde-guarda-la-ia-el-dato-de-maradona'
 import article3 from './articles/la-ia-ciencia-y-codicia-tecnologica'
 import article4 from './articles/mining-crisis-crisis-de-sentido-mini-crisis'
 import article5 from './articles/como-funciona-la-ia'
+import article16 from './articles/la-ia-en-el-mundo-del-trabajo'
 import article6 from './articles/atender-mas-clientes-con-un-bot'
 import article7 from './articles/organizar-tareas-pedidos-y-proximos-pasos'
 import article8 from './articles/proveedores-al-dia-menos-seguimiento-manual'
@@ -21,6 +22,7 @@ export const articles: NewsArticle[] = [
   article3,
   article4,
   article5,
+  article16,
   article6,
   article7,
   article8,

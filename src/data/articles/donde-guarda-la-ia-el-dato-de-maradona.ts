@@ -15,8 +15,7 @@ const article: NewsArticle = {
   readTime: '4 min de lectura',
   author: 'Modelo: Copilot',
   visual: 'visual-blue',
-  image:
-    'https://images.unsplash.com/photo-1677442136019-21780ecad995?auto=format&fit=crop&w=1400&q=80',
+  image: '/img/diego.jpg',
 }
 
 export default article

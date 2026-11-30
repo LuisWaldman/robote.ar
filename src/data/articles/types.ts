@@ -9,4 +9,8 @@ export interface NewsArticle {
   author: string
   visual?: string
   image?: string
+  source?: {
+    title: string
+    url: string
+  }
 }
