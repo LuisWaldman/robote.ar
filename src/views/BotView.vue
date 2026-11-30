@@ -90,28 +90,8 @@ function sendMessage() {
       <strong>{{ bot.name }}</strong>
     </div>
 
-    <section class="bot-heading">
-      <div class="bot-avatar" :class="`avatar-${bot.color}`">{{ bot.initials }}</div>
-      <div class="bot-title">
-        <div class="bot-kicker"><span class="online-dot"></span> DEMO INTERACTIVA <span class="bot-kicker-divider">·</span> {{ bot.role }}</div>
-        <h1>{{ isContact ? 'Conversemos.' : `Hola, soy ${bot.name}.` }}</h1>
-        <p>{{ bot.description }}</p>
-      </div>
-      <RouterLink v-if="!isContact" class="button button-outline bot-cta" to="/bot/contacto">
-        Quiero un bot así <span aria-hidden="true">↗</span>
-      </RouterLink>
-    </section>
-
     <section class="bot-workspace" :class="{ 'contact-workspace': isContact }">
       <div class="chat-panel panel">
-        <div class="panel-topline">
-          <div>
-            <p class="panel-eyebrow">Conversación</p>
-            <h2>Hablá con {{ bot.name }}</h2>
-          </div>
-          <span class="demo-label">SIMULACIÓN</span>
-        </div>
-
         <div class="conversation">
           <div class="message bot-message">
             <div class="message-avatar" :class="`avatar-${bot.color}`">{{ bot.initials }}</div>
@@ -144,13 +124,14 @@ function sendMessage() {
         </div>
         <form class="chat-form" @submit.prevent="sendMessage">
           <label class="sr-only" for="chat-message">Escribí tu mensaje</label>
-          <input
+          <textarea
             id="chat-message"
             v-model="draft"
-            type="text"
+            rows="3"
             :placeholder="`Escribile a ${bot.name}...`"
             autocomplete="off"
-          />
+            @keydown.enter.exact.prevent="sendMessage"
+          ></textarea>
           <button type="submit" class="send-button" aria-label="Enviar mensaje" :disabled="!draft.trim()">↑</button>
         </form>
         <p class="demo-disclaimer">Demo de producto · Las respuestas son ejemplos ilustrativos.</p>

@@ -5,15 +5,16 @@ const article: NewsArticle = {
   category: 'Novedades robote.ar',
   title: 'Inaugura robote.ar y se plantea objetivos ambiciosos. ¿Cómo puede ayudarte en tu PyME?',
   summary:
-    'Nacemos con una idea clara: crear bots útiles para atender clientes, organizar tareas y acompañar el trabajo de las PyMEs.',
+    'Armamos robots, agentes de IA, para acercar el conocimiento de la IA y de las PyMEs argentinas.',
   body: [
-    'Robote.ar empieza con un objetivo ambicioso: acercar herramientas de inteligencia artificial a las PyMEs argentinas. Queremos que cada equipo pueda resolver tareas repetidas sin perder el trato cercano.',
-    'Un bot puede ayudar a responder consultas, organizar tareas, dar seguimiento a proveedores y mantener la información importante a mano. Cada solución empieza por una necesidad real del negocio, no por una promesa general.',
+    'desde Robote.ar consideramos que podemos contribuir al conocimiento de la Inteligencia Artificial y con eso mejorar eficiencia y ganancia de las PyMEs.',
+    'Modelamos una serie de bots que pueden ejecutar funciones clasicas como venta o gestion de citas; y tambien complejas como gestion de stock o calculo de ganancias. ' ,
+    'Explicaremos en los proximos pasos algunos de los bots que se pude crear y porque tomamos como prioridad hacerlo agnostico del modelo de LLM',
     'Estamos construyendo este proyecto junto a quienes lo van a usar. Esta primera experiencia muestra el rumbo y todo lo que podemos desarrollar con tu empresa.',
   ],
   date: '30 de noviembre de 2026',
   readTime: '3 min de lectura',
-  author: 'Modelo: Copilot',
+  author: 'Luis Waldman',
   visual: 'visual-violet',
   image:
     'https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=1400&q=80',

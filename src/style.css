@@ -1032,15 +1032,16 @@ p {
 }
 
 .bot-page {
-  padding: 34px 0 72px;
+  padding: 16px 0 48px;
 }
 
 .bot-breadcrumb {
   display: flex;
   align-items: center;
   gap: 9px;
+  margin-bottom: 12px;
   color: #98969e;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .bot-breadcrumb a:hover {
@@ -1141,11 +1142,12 @@ p {
 
 .bot-workspace {
   display: grid;
-  grid-template-columns: 0.9fr 1.1fr;
+  grid-template-columns: 1fr;
   grid-template-areas:
-    'chat response'
-    'dashboard dashboard';
-  gap: 15px;
+    'chat'
+    'response'
+    'dashboard';
+  gap: 12px;
   align-items: stretch;
 }
 
@@ -1158,10 +1160,15 @@ p {
 
 .chat-panel {
   grid-area: chat;
-  min-height: 347px;
+  width: 100%;
+  max-width: 1200px;
+  min-height: 440px;
   display: flex;
   flex-direction: column;
-  padding: 19px;
+  justify-self: center;
+  padding: 20px;
+  border: 0;
+  background: #f8f7fb;
 }
 
 .panel-topline {
@@ -1174,7 +1181,7 @@ p {
 .panel-eyebrow {
   margin: 0 0 4px;
   color: #96939d;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -1183,7 +1190,7 @@ p {
 .panel-topline h2 {
   margin: 0;
   font-family: Manrope, sans-serif;
-  font-size: 15px;
+  font-size: 18px;
   font-weight: 700;
   letter-spacing: -0.04em;
 }
@@ -1200,16 +1207,14 @@ p {
 
 .conversation {
   flex: 1;
-  min-height: 150px;
+  min-height: 220px;
   display: flex;
   flex-direction: column;
-  gap: 15px;
-  margin: 20px 0 10px;
-  padding: 14px;
+  gap: 14px;
+  margin: 0 0 12px;
+  padding: 12px 8px;
   overflow-y: auto;
-  border: 1px solid #f0eff0;
-  border-radius: 9px;
-  background: #fbfafc;
+  background: transparent;
 }
 
 .message {
@@ -1223,10 +1228,10 @@ p {
 }
 
 .message-avatar {
-  width: 25px;
-  height: 25px;
+  width: 32px;
+  height: 32px;
   border-radius: 8px;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .message-content {
@@ -1237,22 +1242,22 @@ p {
   display: block;
   margin-bottom: 3px;
   color: #4a4751;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
 }
 
 .message-author small {
   margin-left: 4px;
   color: #aaa7af;
-  font-size: 8px;
+  font-size: 10px;
   font-weight: 400;
 }
 
 .message-content p {
   margin: 0;
   color: #696671;
-  font-size: 10px;
-  line-height: 1.6;
+  font-size: 16px;
+  line-height: 1.65;
 }
 
 .user-message .message-content {
@@ -1261,7 +1266,7 @@ p {
 
 .user-message .message-content p {
   display: inline-block;
-  padding: 7px 9px;
+  padding: 9px 12px;
   border-radius: 8px 2px 8px 8px;
   background: #eee9fa;
   color: #514376;
@@ -1273,19 +1278,19 @@ p {
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
-  margin: 0 0 9px;
+  margin: 0 0 12px;
   color: #96939d;
-  font-size: 8px;
+  font-size: 12px;
 }
 
 .suggestions button {
-  padding: 5px 8px;
+  padding: 8px 12px;
   border: 1px solid #e9e6ef;
   border-radius: 20px;
   background: #fff;
   color: #6b6379;
   cursor: pointer;
-  font-size: 8px;
+  font-size: 12px;
 }
 
 .suggestions button:hover {
@@ -1293,13 +1298,14 @@ p {
 }
 
 .chat-form {
-  min-height: 39px;
+  min-height: 92px;
   display: flex;
   gap: 8px;
-  padding: 4px 5px 4px 12px;
-  border: 1px solid #e7e5e9;
-  border-radius: 8px;
+  padding: 8px 8px 8px 16px;
+  border: 1px solid #dedbe5;
+  border-radius: 18px;
   background: #fff;
+  box-shadow: 0 8px 28px rgba(55, 48, 72, 0.06);
 }
 
 .chat-form:focus-within {
@@ -1307,29 +1313,36 @@ p {
   box-shadow: 0 0 0 3px #f3effc;
 }
 
-.chat-form input {
+.chat-form textarea {
   width: 100%;
+  min-height: 74px;
+  resize: vertical;
   border: 0;
   outline: 0;
   background: transparent;
   color: var(--ink);
-  font-size: 10px;
+  font-family: inherit;
+  font-size: 18px;
+  line-height: 1.5;
+  padding: 12px 0;
 }
 
-.chat-form input::placeholder {
+.chat-form textarea::placeholder {
   color: #aaa7af;
 }
 
 .send-button {
-  width: 29px;
-  height: 29px;
+  width: 42px;
+  height: 42px;
+  align-self: flex-end;
+  margin: 0 3px 3px 0;
   flex: 0 0 auto;
   border: 0;
   border-radius: 7px;
   background: #322c40;
   color: #fff;
   cursor: pointer;
-  font-size: 17px;
+  font-size: 20px;
   line-height: 1;
 }
 
@@ -1341,16 +1354,19 @@ p {
 .demo-disclaimer {
   margin: 8px 0 0;
   color: #a09da6;
-  font-size: 8px;
+  font-size: 10px;
   text-align: center;
 }
 
 .response-panel {
   grid-area: response;
-  min-height: 347px;
+  width: 100%;
+  max-width: 1200px;
+  min-height: 190px;
   display: flex;
   flex-direction: column;
-  padding: 20px;
+  justify-self: center;
+  padding: 18px 24px;
   background: linear-gradient(145deg, #fff 47%, #fbf9ff);
 }
 
@@ -1367,10 +1383,10 @@ p {
 }
 
 .response-text {
-  margin: 26px 0;
+  margin: 16px 0;
   color: #47434f;
   font-family: Manrope, sans-serif;
-  font-size: 18px;
+  font-size: 22px;
   font-weight: 500;
   letter-spacing: -0.035em;
   line-height: 1.6;
@@ -1386,7 +1402,7 @@ p {
 
 .response-context span {
   color: #91899f;
-  font-size: 8px;
+  font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.1em;
 }
@@ -1394,7 +1410,7 @@ p {
 .response-context p {
   margin: 5px 0 0;
   color: #6d667b;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.5;
 }
 
@@ -1406,7 +1422,7 @@ p {
   padding-top: 12px;
   border-top: 1px solid #f0eef2;
   color: #97939d;
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .response-context + .response-footer {
@@ -1426,6 +1442,9 @@ p {
 
 .dashboard-panel {
   grid-area: dashboard;
+  width: 100%;
+  max-width: 1200px;
+  justify-self: center;
   padding: 20px;
 }
 
@@ -1467,7 +1486,7 @@ p {
 
 .stat-card > span {
   color: #85828c;
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .stat-card strong {
@@ -1483,7 +1502,7 @@ p {
 
 .stat-card small {
   color: #9a97a0;
-  font-size: 8px;
+  font-size: 10px;
 }
 
 .stat-card .stat-positive {
@@ -1506,13 +1525,13 @@ p {
 .chart-heading strong,
 .table-heading strong {
   color: #514e57;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .chart-heading span,
 .table-heading span {
   color: #a09da6;
-  font-size: 8px;
+  font-size: 10px;
 }
 
 .chart-bars {
@@ -1703,7 +1722,11 @@ input:focus-visible {
   }
 
   .bot-workspace {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      'chat'
+      'response'
+      'dashboard';
   }
 }
 
@@ -1926,7 +1949,11 @@ input:focus-visible {
   }
 
   .bot-page {
-    padding: 26px 0 48px;
+    padding: 12px 0 36px;
+  }
+
+  .bot-breadcrumb {
+    margin-bottom: 8px;
   }
 
   .bot-heading {
@@ -1971,11 +1998,11 @@ input:focus-visible {
   .chat-panel,
   .response-panel,
   .dashboard-panel {
-    padding: 15px;
+    padding: 14px;
   }
 
   .chat-panel {
-    min-height: 330px;
+    min-height: 430px;
   }
 
   .response-panel {
