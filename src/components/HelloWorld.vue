@@ -113,8 +113,8 @@ function showMoreStories() {
       <section v-if="textStories.length" class="brief-news-section" aria-labelledby="brief-news-heading">
         <div class="brief-news-heading">
           <div>
-            <p class="eyebrow">Lecturas breves</p>
-            <h2 id="brief-news-heading">Más ideas para tu negocio</h2>
+            <p class="eyebrow">Otros textos</p>
+            <h2 id="brief-news-heading">Más ideas para entender como funciona la IA</h2>
           </div>
           <span class="section-counter">{{ visibleStoryCount }} <span>/</span> {{ totalStories }}</span>
         </div>
