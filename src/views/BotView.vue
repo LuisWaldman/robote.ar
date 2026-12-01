@@ -1,200 +1,249 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
+import {
+  messagingRequest,
+  type GuestSession,
+  type Message,
+  watchMessagingEvents,
+} from '../lib/messaging'
 
 const route = useRoute()
 const draft = ref('')
-const lastQuestion = ref('')
-const isContact = computed(() => route.params.slug === 'contacto')
+const messages = ref<Message[]>([])
+const guestSession = ref<GuestSession | null>(null)
+const errorMessage = ref('')
+const isLoading = ref(true)
+const isSending = ref(false)
+const sessionExpired = ref(false)
+let streamController: AbortController | null = null
+let generation = 0
 
 const bot = computed(() => {
-  if (isContact.value) {
-    return {
-      name: 'Robote.ar',
-      role: 'Asistente comercial',
-      initials: 'R',
-      color: 'orange',
-      description: 'Te cuento cómo podemos ayudar a tu negocio.',
-      greeting: '¡Hola! Soy el asistente de robote.ar. ¿Qué te gustaría resolver en tu PyME?',
-      metricOne: 'Consultas recibidas',
-      metricTwo: 'Próximo paso',
-    }
-  }
-  if (route.params.slug === 'ines-la-analista') {
-    return {
-      name: 'Inés',
-      role: 'Analista de ventas',
-      initials: 'I',
-      color: 'green',
-      description: 'Una mirada clara para entender tus ventas.',
-      greeting: '¡Hola! Soy Inés. Puedo ayudarte a explorar los números de tu negocio.',
-      metricOne: 'Ventas del mes',
-      metricTwo: 'Producto destacado',
-    }
-  }
-  if (route.params.slug === 'charly-el-cobrador') {
-    return {
-      name: 'Charly',
-      role: 'Asistente de cobranzas',
-      initials: 'C',
-      color: 'purple',
-      description: 'Seguimientos claros, relaciones cuidadas.',
-      greeting: '¡Buenas! Soy Charly. Puedo ayudarte a ordenar tus seguimientos de cobro.',
-      metricOne: 'Pendiente de cobro',
-      metricTwo: 'Próximo vencimiento',
-    }
-  }
+  const slug = String(route.params.slug ?? '')
+  if (slug === 'ines-la-analista') return { name: 'Inés', role: 'Analista de ventas', initials: 'I' }
+  if (slug === 'charly-el-cobrador') return { name: 'Charly', role: 'Asistente de cobranzas', initials: 'C' }
+  if (slug === 'contacto') return { name: 'robote.ar', role: 'Equipo de atención', initials: 'R' }
   return null
 })
 
-const response = ref('')
-
-watch(
-  () => bot.value,
-  (currentBot) => {
-    draft.value = ''
-    lastQuestion.value = ''
-    response.value = currentBot?.greeting ?? ''
-  },
-  { immediate: true },
-)
-
-function sendMessage() {
-  const message = draft.value.trim()
-  if (!message || !bot.value) return
-
-  lastQuestion.value = message
-  const normalized = message.toLocaleLowerCase('es-AR')
-  if (isContact.value) {
-    response.value =
-      '¡Claro! En robote.ar diseñamos bots a medida para tareas de atención, ventas y gestión. Contame un poco de tu negocio y te orientamos con un primer paso.'
-  } else if (normalized.includes('venc') || normalized.includes('cobro') || normalized.includes('pago')) {
-    response.value =
-      'Tenés 3 seguimientos para revisar esta semana. Podés ver los vencimientos y próximos pasos en el panel de control.'
-  } else if (normalized.includes('venta') || normalized.includes('producto')) {
-    response.value =
-      'Las consultas vienen creciendo esta semana. Mirá el resumen del panel para conocer los productos con más movimiento.'
-  } else {
-    response.value =
-      'Anotado. Esta demo usa respuestas de ejemplo; cuando el bot esté conectado a tus datos, va a poder darte una respuesta más precisa.'
-  }
-  draft.value = ''
+function storageKey(): string {
+  return `robote-ar-chat-v2:${String(route.params.slug ?? 'contacto')}`
 }
+
+function readGuestSession(): GuestSession | null {
+  const saved = sessionStorage.getItem(storageKey())
+  if (!saved) return null
+
+  try {
+    const parsed = JSON.parse(saved) as GuestSession
+    if (
+      typeof parsed.conversationId === 'string' &&
+      typeof parsed.guestToken === 'string' &&
+      typeof parsed.expiresAt === 'string'
+    ) {
+      return parsed
+    }
+  } catch {
+    sessionStorage.removeItem(storageKey())
+  }
+  return null
+}
+
+function stopEventStream() {
+  streamController?.abort()
+  streamController = null
+}
+
+async function loadMessages(session: GuestSession, currentGeneration: number) {
+  const result = await messagingRequest<{ messages: Message[] }>(
+    `/api/guest/conversations/${encodeURIComponent(session.conversationId)}/messages`,
+    { guestToken: session.guestToken },
+  )
+  if (generation === currentGeneration) messages.value = result.messages
+}
+
+function startEventStream(session: GuestSession, currentGeneration: number) {
+  stopEventStream()
+  streamController = new AbortController()
+  void watchMessagingEvents(
+    { guestToken: session.guestToken, conversationId: session.conversationId },
+    () => {
+      void loadMessages(session, currentGeneration).catch((error: unknown) => {
+        if (generation === currentGeneration) {
+          errorMessage.value = error instanceof Error ? error.message : 'No se pudieron actualizar los mensajes.'
+        }
+      })
+    },
+    (message) => { errorMessage.value = message },
+    streamController.signal,
+  )
+}
+
+async function startConversation(currentGeneration = generation) {
+  errorMessage.value = ''
+  sessionExpired.value = false
+  isLoading.value = true
+  try {
+    const result = await messagingRequest<GuestSession>('/api/guest/sessions', {
+      method: 'POST',
+      body: {
+        ...(route.params.slug === 'charly-el-cobrador'
+          ? { bot_profile_id: 'charly-el-cobrador' }
+          : {}),
+      },
+    })
+    if (generation !== currentGeneration) return
+
+    guestSession.value = result
+    sessionStorage.setItem(storageKey(), JSON.stringify(result))
+    messages.value = []
+    startEventStream(result, currentGeneration)
+  } catch (error) {
+    errorMessage.value = error instanceof Error ? error.message : 'No se pudo iniciar la conversación.'
+  } finally {
+    if (generation === currentGeneration) isLoading.value = false
+  }
+}
+
+async function initializeConversation() {
+  const currentGeneration = ++generation
+  stopEventStream()
+  guestSession.value = null
+  messages.value = []
+  draft.value = ''
+  errorMessage.value = ''
+  sessionExpired.value = false
+  isLoading.value = true
+
+  if (!bot.value) {
+    isLoading.value = false
+    return
+  }
+
+  const saved = readGuestSession()
+  if (saved && Date.parse(saved.expiresAt) > Date.now()) {
+    guestSession.value = saved
+    try {
+      await loadMessages(saved, currentGeneration)
+      startEventStream(saved, currentGeneration)
+    } catch (error) {
+      if (generation === currentGeneration) {
+        errorMessage.value = error instanceof Error ? error.message : 'No se pudo abrir la conversación.'
+        sessionExpired.value = error instanceof Error && error.message.toLocaleLowerCase('es-AR').includes('expiró')
+      }
+    } finally {
+      if (generation === currentGeneration) isLoading.value = false
+    }
+    return
+  }
+
+  if (saved) {
+    sessionExpired.value = true
+    isLoading.value = false
+    return
+  }
+
+  await startConversation(currentGeneration)
+}
+
+async function sendMessage() {
+  const session = guestSession.value
+  const body = draft.value.trim()
+  if (!session || !body || isSending.value) return
+
+  isSending.value = true
+  errorMessage.value = ''
+  try {
+    await messagingRequest(
+      `/api/guest/conversations/${encodeURIComponent(session.conversationId)}/messages`,
+      { method: 'POST', guestToken: session.guestToken, body: { body } },
+    )
+    draft.value = ''
+    await loadMessages(session, generation)
+  } catch (error) {
+    errorMessage.value = error instanceof Error ? error.message : 'No se pudo enviar el mensaje.'
+  } finally {
+    isSending.value = false
+  }
+}
+
+function formatTime(value: string): string {
+  return new Intl.DateTimeFormat('es-AR', { hour: '2-digit', minute: '2-digit' }).format(new Date(value))
+}
+
+watch(() => route.params.slug, initializeConversation, { immediate: true })
+onBeforeUnmount(stopEventStream)
 </script>
 
 <template>
   <div v-if="bot" class="bot-page">
     <div class="bot-breadcrumb">
       <RouterLink to="/">Inicio</RouterLink><span>/</span>
-      <span>{{ isContact ? 'Contacto' : 'Mis bots' }}</span><span>/</span>
+      <span>Mensajería</span><span>/</span>
       <strong>{{ bot.name }}</strong>
     </div>
 
-    <section class="bot-workspace" :class="{ 'contact-workspace': isContact }">
-      <div class="chat-panel panel">
-        <div class="conversation">
-          <div class="message bot-message">
-            <div class="message-avatar" :class="`avatar-${bot.color}`">{{ bot.initials }}</div>
-            <div class="message-content">
-              <span class="message-author">{{ bot.name }} <small>ahora</small></span>
-              <p>{{ bot.greeting }}</p>
-            </div>
-          </div>
-          <div v-if="lastQuestion" class="message user-message">
-            <div class="message-content">
-              <span class="message-author">Vos <small>ahora</small></span>
-              <p>{{ lastQuestion }}</p>
-            </div>
-            <div class="message-avatar avatar-user">L</div>
-          </div>
-          <div v-if="lastQuestion" class="message bot-message response-message">
-            <div class="message-avatar" :class="`avatar-${bot.color}`">{{ bot.initials }}</div>
-            <div class="message-content">
-              <span class="message-author">{{ bot.name }} <small>ahora</small></span>
-              <p>{{ response }}</p>
-            </div>
-          </div>
+    <section class="live-chat panel">
+      <header class="live-chat-heading">
+        <div class="message-avatar avatar-orange">{{ bot.initials }}</div>
+        <div>
+          <p class="panel-eyebrow">{{ bot.role }}</p>
+          <h1>Conversá con {{ bot.name }}</h1>
         </div>
+        <RouterLink class="text-button" to="/login">Acceso del equipo</RouterLink>
+      </header>
 
-        <div class="suggestions">
-          <span>Probá preguntar:</span>
-          <button type="button" @click="draft = isContact ? '¿Cómo puede ayudar a mi negocio?' : '¿Qué pagos vencen esta semana?'">
-            {{ isContact ? '¿Cómo puede ayudar a mi negocio?' : '¿Qué pagos vencen esta semana?' }}
-          </button>
+      <div class="conversation live-conversation" aria-live="polite">
+        <div v-if="!messages.length" class="message bot-message">
+          <div class="message-avatar avatar-orange">{{ bot.initials }}</div>
+          <div class="message-content">
+            <span class="message-author">{{ bot.name }} <small>equipo web</small></span>
+            <p>
+              {{ bot.name === 'Charly'
+                ? 'Puedo orientarte de forma general sobre cobranzas. Consultas sobre saldos, pagos o vencimientos las revisa una persona.'
+                : '¡Hola! Dejanos tu mensaje y el equipo podrá responder desde su panel.' }}
+            </p>
+          </div>
         </div>
-        <form class="chat-form" @submit.prevent="sendMessage">
-          <label class="sr-only" for="chat-message">Escribí tu mensaje</label>
-          <textarea
-            id="chat-message"
-            v-model="draft"
-            rows="3"
-            :placeholder="`Escribile a ${bot.name}...`"
-            autocomplete="off"
-            @keydown.enter.exact.prevent="sendMessage"
-          ></textarea>
-          <button type="submit" class="send-button" aria-label="Enviar mensaje" :disabled="!draft.trim()">↑</button>
-        </form>
-        <p class="demo-disclaimer">Demo de producto · Las respuestas son ejemplos ilustrativos.</p>
+        <div
+          v-for="message in messages"
+          :key="message.id"
+          class="message"
+          :class="message.sender_type === 'visitor' ? 'user-message' : 'bot-message'"
+        >
+          <div v-if="message.sender_type !== 'visitor'" class="message-avatar avatar-orange">{{ message.sender_type === 'bot' ? '✳' : 'R' }}</div>
+          <div class="message-content">
+            <span class="message-author">{{ message.sender_name }} <small>{{ formatTime(message.created_at) }}</small></span>
+            <p>{{ message.body }}</p>
+          </div>
+          <div v-if="message.sender_type === 'visitor'" class="message-avatar avatar-user">V</div>
+        </div>
+        <p v-if="isLoading" class="inbox-empty">Conectando con el servidor de mensajes…</p>
       </div>
 
-      <div class="response-panel panel">
-        <div class="panel-topline">
-          <div>
-            <p class="panel-eyebrow">En pocas palabras</p>
-            <h2>Resumen de situación</h2>
-          </div>
-          <span class="response-icon">✳</span>
-        </div>
-        <p class="response-text">{{ response }}</p>
-        <div v-if="lastQuestion" class="response-context">
-          <span>CONSULTA</span>
-          <p>“{{ lastQuestion }}”</p>
-        </div>
-        <div class="response-footer"><span class="tiny-spark">✳</span> Actualizado recién <span class="response-live"></span></div>
+      <p v-if="errorMessage" class="form-error" role="alert">{{ errorMessage }}</p>
+      <div v-if="sessionExpired" class="expired-session">
+        <p>Esta sesión temporal terminó. Podés abrir una conversación nueva.</p>
+        <button class="button button-dark" type="button" @click="startConversation()">Iniciar otra conversación</button>
       </div>
-
-      <div class="dashboard-panel panel">
-        <div class="panel-topline dashboard-heading">
-          <div>
-            <p class="panel-eyebrow">Vista de negocio</p>
-            <h2>Tu panel de control</h2>
-          </div>
-          <button type="button" class="period-button">Esta semana <span>⌄</span></button>
-        </div>
-        <div class="dashboard-stats">
-          <div class="stat-card">
-            <span>{{ bot.metricOne }}</span>
-            <strong>{{ isContact ? '08' : '24' }}</strong>
-            <small class="stat-positive">↗ {{ isContact ? '+2' : '+12%' }} vs. semana anterior</small>
-          </div>
-          <div class="stat-card">
-            <span>{{ bot.metricTwo }}</span>
-            <strong class="stat-word">{{ isContact ? 'Conocernos' : 'Hoy · 15:30' }}</strong>
-            <small>{{ isContact ? 'charlemos sobre tu idea' : '3 tareas para revisar' }}</small>
-          </div>
-        </div>
-        <div class="activity-chart">
-          <div class="chart-heading"><strong>Actividad reciente</strong><span>Últimos 7 días</span></div>
-          <div class="chart-bars" aria-label="Gráfico de actividad de los últimos siete días">
-            <div v-for="(height, index) in [36, 54, 43, 76, 60, 88, 67]" :key="index" class="bar-column">
-              <span class="bar" :class="{ 'bar-highlight': index === 5 }" :style="{ height: `${height}%` }"></span>
-              <small>{{ ['L', 'M', 'X', 'J', 'V', 'S', 'D'][index] }}</small>
-            </div>
-          </div>
-        </div>
-        <div class="table-heading"><strong>Para tener en cuenta</strong><span>Ver todo ↗</span></div>
-        <div class="dashboard-table">
-          <div class="table-row table-header"><span>Actividad</span><span>Estado</span><span>Fecha</span></div>
-          <div class="table-row"><span><i class="table-dot dot-orange"></i>{{ isContact ? 'Consulta nueva' : 'Seguimiento · Cliente A' }}</span><span class="status-pill status-pending">Pendiente</span><span>Hoy</span></div>
-          <div class="table-row"><span><i class="table-dot dot-green"></i>{{ isContact ? 'Demo coordinada' : 'Recordatorio · Cliente B' }}</span><span class="status-pill status-done">Listo</span><span>Ayer</span></div>
-          <div class="table-row"><span><i class="table-dot dot-purple"></i>{{ isContact ? 'Mensaje respondido' : 'Pago registrado · Cliente C' }}</span><span class="status-pill status-progress">En curso</span><span>25 nov.</span></div>
-        </div>
-        <p class="dashboard-note">Datos ficticios para mostrar una posible experiencia.</p>
-      </div>
+      <form v-else-if="guestSession" class="chat-form" @submit.prevent="sendMessage">
+        <label class="sr-only" for="chat-message">Escribí tu mensaje</label>
+        <textarea
+          id="chat-message"
+          v-model="draft"
+          rows="3"
+          maxlength="4000"
+          placeholder="Escribí tu mensaje…"
+          autocomplete="off"
+          :disabled="isSending || isLoading"
+          @keydown.enter.exact.prevent="sendMessage"
+        ></textarea>
+        <button type="submit" class="send-button" aria-label="Enviar mensaje" :disabled="!draft.trim() || isSending || isLoading">↑</button>
+      </form>
+      <p class="demo-disclaimer">Sesión temporal protegida · Las respuestas llegan desde el equipo o bots conectados al servidor.</p>
     </section>
-    <RouterLink v-if="isContact" class="contact-footnote" to="/#news-heading">Conocé las últimas novedades <span aria-hidden="true">↗</span></RouterLink>
   </div>
-
   <section v-else class="not-found">
     <p class="eyebrow">Asistente no encontrado</p>
     <h1>Ese bot todavía no existe.</h1>

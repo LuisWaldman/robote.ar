@@ -6,10 +6,27 @@ Prototipo web de robote.ar, una empresa que crea asistentes de inteligencia arti
 
 - `/` — portada con novedades y artículos de muestra.
 - `/noticias/:slug` — detalle de cada artículo con URL permanente.
-- `/bot/charly-el-cobrador` y `/bot/ines-la-analista` — demostraciones de bots.
-- `/bot/contacto` — asistente comercial de demostración.
+- `/bot/charly-el-cobrador` y `/bot/ines-la-analista` — chat web asociado al asistente correspondiente.
+- `/bot/contacto` — chat web con el equipo de robote.ar.
 
-El acceso, las respuestas de los bots y los paneles usan datos de ejemplo. No hay autenticación, persistencia ni conexión a un servicio de IA.
+El chat web y el panel de operadores ya se conectan al servidor de mensajería y Supabase. No hay generación de respuestas con IA ni integración con canales externos; los bots deben conectarse como clientes autenticados del servidor.
+
+## Mensajería y acceso de operadores
+
+El chat web y el panel `/mensajes` usan el servidor TypeScript ubicado en `../servidormensajero.typescript/`. Supabase Auth gestiona el acceso de operadores; el servidor administra la persistencia, permisos y entrega en vivo de los mensajes. Los visitantes del chat reciben una sesión temporal. La web no consulta directamente las tablas de mensajería.
+
+El servidor no genera respuestas de IA. Operadores y futuros clientes bot pueden responder desde el mismo sistema. WhatsApp, Instagram y correo no forman parte de la integración actual.
+
+Para desarrollo local:
+
+1. Configurá y ejecutá el servidor siguiendo `../servidormensajero.typescript/README.md`.
+2. Copiá `.env.example` a `.env.local` y configurá la URL/clave pública de Supabase y la URL del servidor.
+3. Creá una cuenta de operador e inscribila en `messaging_operators` según la guía del servidor.
+4. Ejecutá `npm install` y `npm run dev`.
+
+La clave `VITE_SUPABASE_ANON_KEY` es pública y está limitada por las políticas de Supabase. Nunca uses aquí la clave `service_role`; esa credencial solo debe existir en el entorno privado del servidor.
+
+Para habilitar el sitio desplegado, configurá las variables `VITE_SUPABASE_URL` y `VITE_MESSAGING_API_URL` y el secreto `VITE_SUPABASE_ANON_KEY` en GitHub Actions. El servidor debe permitir el origen exacto del sitio en `ALLOWED_ORIGINS`.
 
 ## Editar y publicar noticias
 

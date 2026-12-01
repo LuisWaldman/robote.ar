@@ -70,11 +70,13 @@ watch(
               <span class="chevron" aria-hidden="true">⌄</span>
             </button>
             <div v-if="loginMenuOpen" class="dropdown-menu login-dropdown">
-              <p class="dropdown-label">Acceso de demostración</p>
-              <p class="login-message">El inicio de sesión estará disponible próximamente.</p>
-              <button type="button" class="dropdown-cta" @click="loginMenuOpen = false">
-                Entendido
-              </button>
+              <p class="dropdown-label">Mensajería segura</p>
+              <RouterLink class="dropdown-cta dropdown-cta-link" to="/mensajes" @click="loginMenuOpen = false">
+                Abrir panel
+              </RouterLink>
+              <RouterLink class="login-link" to="/login" @click="loginMenuOpen = false">
+                Ingresar como operador
+              </RouterLink>
             </div>
           </div>
         </div>
