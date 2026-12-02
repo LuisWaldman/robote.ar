@@ -15,7 +15,9 @@ El chat web y el panel de operadores ya se conectan al servidor de mensajería y
 
 El chat web y el panel `/mensajes` usan el servidor TypeScript ubicado en `../servidormensajero.typescript/`. Supabase Auth gestiona el acceso de operadores; el servidor administra la persistencia, permisos y entrega en vivo de los mensajes. Los visitantes del chat reciben una sesión temporal. La web no consulta directamente las tablas de mensajería.
 
-El servidor no genera respuestas de IA. Operadores y futuros clientes bot pueden responder desde el mismo sistema. WhatsApp, Instagram y correo no forman parte de la integración actual.
+El servidor no genera respuestas de IA. El perfil Charly responde solo en `/bot/charly-el-cobrador`; sus réplicas procesan una cola compartida sin duplicar respuestas. Inés y Contacto siguen para atención humana. WhatsApp, Instagram y correo no forman parte de la integración actual.
+
+El worker de Charly vive en `../bot.robote.ar/`. Sus instrucciones documentan que los mensajes y el contexto reciente se envían al proveedor OpenAI-compatible configurado. No hay integración con facturación ni respuestas basadas en saldos o vencimientos.
 
 Para desarrollo local:
 
